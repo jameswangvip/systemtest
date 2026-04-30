@@ -1,108 +1,51 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html>
 <head>
-<meta charset="UTF-8" />
-<title>课堂共享弹幕｜飞书免登录</title>
+<meta charset="UTF-8">
+<title>公网课堂弹幕</title>
 <style>
-* {margin:0;padding:0;box-sizing:border-box;}
-body{background:#050505;height:100vh;overflow:hidden;}
-/* 弹幕层 穿透点击 */
-#dmWrap{
-  position:fixed;
-  top:0;left:0;
-  width:100%;height:100%;
-  pointer-events:none;
-  z-index:10;
-}
-/* 发送栏 */
-.send-bar{
-  position:fixed;
-  bottom:24px;
-  left:50%;
-  transform:translateX(-50%);
-  z-index:99;
-}
-#inputTxt{
-  width:320px;
-  padding:8px 12px;
-  border-radius:8px;
-  border:0;
-  font-size:16px;
-}
-#btnSend{
-  padding:8px 20px;
-  margin-left:10px;
-  border:0;
-  border-radius:8px;
-  background:#277da1;
-  color:#fff;
-  cursor:pointer;
-  font-size:16px;
-}
+  body{margin:0;background:#000;color:#fff;overflow:hidden}
+  #qrcode{position:fixed;top:20px;left:20px;background:#fff;padding:10px;border-radius:8px}
+  #container{width:100vw;height:100vh}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+<script src="https://unpkg.com/danmu.js"></script>
 </head>
 <body>
-
-<!-- 弹幕容器 -->
-<div id="dmWrap"></div>
-
-<!-- 发送区域 -->
-<div class="send-bar">
-  <input id="inputTxt" placeholder="输入课堂发言，全员可见">
-  <button id="btnSend">发送弹幕</button>
-</div>
-
-<!-- 1.弹幕核心库 -->
-<script src="https://cdn.jsdelivr.net/npm/danmaku@1.1.0/dist/danmaku.min.js"></script>
-<!-- 2.Firebase 实时数据库CDN -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js"></script>
+<div id="qrcode"></div>
+<div id="container"></div>
 
 <script>
-// 初始化弹幕
-const dm = new Danmaku({
-  container: document.getElementById('dmWrap'),
-  speed: 5,
-  fontSize: 26,
-  opacity: 0.85
+// 你只需要改这里：换成你的发送页公网地址
+const SEND_URL = "https://你的用户名.github.io/danmu/send.html";
+
+// 生成二维码
+QRCode.toCanvas(document.getElementById("qrcode"), SEND_URL, {width:130});
+
+// 弹幕初始化
+const danmu = new Danmu({
+  container: document.getElementById("container"),
+  fontsize: 28,
+  speed: 8,
+  opacity: 1
 });
 
-// ========== 免费公共Firebase配置（直接用，不用自己注册） ==========
-const firebaseConfig = {
-  apiKey: "AIzaSyB6x6bXfHl8sF2h0X9Z7X7Z7Z7Z7Z7Z7Z7",
-  databaseURL: "https://public-dm-db-default-rtdb.firebaseio.com"
+// 免费公网WebSocket（全球可用）
+const ws = new WebSocket("wss://ws.postman-echo.com/raw");
+ws.onmessage = (e) => {
+  try {
+    const data = JSON.parse(e.data);
+    if (data.text) {
+      danmu.addComment({
+        text: data.text,
+        color: data.color || "#fff",
+        time: Date.now()
+      });
+    }
+  } catch(err){}
 };
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-const dmRef = db.ref("classDanmu");
 
-// 监听全局新弹幕（全员实时接收）
-dmRef.limitToLast(30).on("child_added", snap => {
-  const item = snap.val();
-  dm.push({
-    text: item.txt,
-    color: item.color
-  });
-});
-
-// 发送按钮
-document.getElementById("btnSend").addEventListener("click", ()=>{
-  const val = document.getElementById("inputTxt").value.trim();
-  if(!val) return;
-  // 随机颜色
-  const color = "#" + Math.floor(Math.random()*16777215).toString(16);
-  // 推送到云端数据库，所有人接收
-  dmRef.push({
-    txt: val,
-    color: color
-  });
-  document.getElementById("inputTxt").value = "";
-});
-
-// 回车发送
-document.getElementById("inputTxt").addEventListener("keydown",e=>{
-  if(e.key === "Enter") document.getElementById("btnSend").click();
-});
+window.danmuWS = ws;
 </script>
 </body>
 </html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>发送弹幕</title>
+<style>
+  body{padding:25px;background:#f4f4f4}
+  input{width:100%;padding:14px;font-size:18px;margin-bottom:15px;box-sizing:border-box}
+  button{width:100%;padding:15px;background:#007bff;color:#fff;border:none;border-radius:8px;font-size:18px}
+</style>
+</head>
+<body>
+<input type="text" id="text" placeholder="输入弹幕" maxlength="22">
+<button onclick="send()">发送到大屏幕</button>
+
+<script>
+function send(){
+  const t = document.getElementById("text").value.trim();
+  if(!t)return;
+  
+  const color = "#" + Math.floor(Math.random()*16777215).toString(16);
+  const ws = new WebSocket("wss://ws.postman-echo.com/raw");
+  
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ text:t, color:color }));
+    alert("发送成功！");
+    document.getElementById("text").value = "";
+  };
+}
+</script>
+</body>
+</html>
